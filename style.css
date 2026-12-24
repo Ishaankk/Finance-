@@ -1,0 +1,132 @@
+/* Saathi colours: teal = guide, green = safe/done, red = stop */
+
+/* ---- B1: Colours and basics ---- */
+:root {
+  --teal: #0F6E6E;
+  --green: #2E7D32;
+  --red: #C62828;
+  --bg: #F8FBF9;
+  --ink: #1B1B1B;
+  --grey: #555;                 /* quieter text, still easy to read */
+  --line: #767676;              /* borders that must be seen */
+}
+
+* { box-sizing: border-box; }
+.hidden { display: none !important; }   /* used by showStop() / closeStop() */
+
+/* Clear outline for keyboard users */
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* ---- B2: Page text ---- */
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  font-size: 1.25rem;           /* 20px, and grows with the user's own text setting */
+  line-height: 1.5;
+  overflow-wrap: break-word;    /* long words wrap, not overflow */
+}
+
+/* ---- B3: Centre the app ---- */
+.app { max-width: 420px; margin: 0 auto; padding: 16px; }
+
+/* ---- B4: Avatar + speech bubble ---- */
+.saathi { display: flex; gap: 12px; align-items: flex-start; }
+.avatar { flex-shrink: 0; font-size: 3rem; line-height: 1; }
+.bubble {
+  flex: 1; min-width: 0; margin: 0; padding: 12px 16px;
+  background: #fff; border: 2px solid var(--teal); border-radius: 16px;
+}
+
+/* ---- B5: Buttons ---- */
+.chip, .big { font: inherit; cursor: pointer; }
+
+.lang { display: flex; gap: 8px; margin: 16px 0; }
+.chip {
+  flex: 1; min-height: 48px;    /* easy-to-hit touch target */
+  border: 2px solid var(--teal); border-radius: 24px;
+  background: #fff; color: var(--teal);
+}
+.chip.on { background: var(--teal); color: #fff; font-weight: 700; }
+
+.big {
+  display: block; width: 100%; min-height: 56px; margin: 12px 0; padding: 12px;
+  border: 2px solid transparent; border-radius: 14px;
+  background: var(--teal); color: #fff;
+  font-weight: 700; text-align: center; text-decoration: none;
+}
+.big.red   { background: var(--red); }
+.big.ghost { background: #fff; color: var(--ink); border-color: var(--line); }
+
+.chip:active, .big:active { transform: scale(0.98); }   /* "I felt your tap" */
+
+/* ---- B6: Sample picture cards ---- */
+.label { margin: 20px 0 6px; font-size: 1.125rem; color: var(--grey); }
+
+.phone {
+  display: grid; gap: 10px; padding: 12px;
+  background: #fff; border: 2px dashed var(--line); border-radius: 24px;   /* dashed = sample, not real */
+}
+.card { padding: 14px; border-radius: 12px; background: #F1F4F3; }
+
+.contact .dot {
+  display: inline-grid; place-items: center; width: 40px; height: 40px; margin-right: 8px;
+  border-radius: 50%; background: var(--teal); color: #fff; font-weight: 700;
+}
+.amount { font-size: 2rem; font-weight: 700; text-align: center; }
+.name small { display: block; font-size: 1.125rem; color: var(--grey); }
+.pin span { display: block; font-size: 1.5rem; letter-spacing: 4px; }
+.paybtn { background: var(--teal); color: #fff; font-weight: 700; text-align: center; }
+.done { background: #E6F4EA; color: var(--green); font-weight: 700; text-align: center; }
+
+/* ---- B7: Stop panel and note ---- */
+.stop {
+  margin-top: 16px; padding: 16px;
+  background: #FDECEA; border: 3px solid var(--red); border-radius: 16px;
+}
+.stop h2 { margin: 0 0 8px; font-size: 1.5rem; line-height: 1.3; color: var(--red); }
+
+.note { font-size: 1.125rem; color: var(--grey); text-align: center; }
+
+/* ---- B8: Driver.js popup (driver.css must load before this file) ---- */
+.driver-popover.saathi-pop {
+  width: 340px; max-width: calc(100vw - 24px); padding: 18px;
+  border-radius: 16px; color: var(--ink);
+  font-family: inherit; overflow-wrap: break-word;
+}
+.saathi-pop .driver-popover-title {
+  padding-right: 36px;          /* keeps the title clear of the X */
+  font-size: 1.375rem; line-height: 1.3; color: var(--teal);
+}
+.saathi-pop .driver-popover-description { font-size: 1.25rem; }
+.saathi-pop .driver-popover-progress-text { font-size: 1.125rem; color: var(--grey); }
+.saathi-pop .driver-popover-close-btn {
+  width: 48px; height: 48px; font-size: 1.75rem; color: var(--grey);
+}
+
+.saathi-pop .driver-popover-footer,
+.saathi-pop .driver-popover-navigation-btns { flex-wrap: wrap; gap: 8px; }
+
+.saathi-pop .driver-popover-footer button {
+  min-height: 48px; margin: 0; padding: 8px 14px;
+  border: 2px solid var(--line); border-radius: 10px;
+  font: inherit; font-size: 1.125rem; font-weight: 700; text-align: center;
+}
+.saathi-pop .driver-popover-footer .driver-popover-next-btn,
+.saathi-pop .driver-popover-footer .btn-ok { background: var(--green); border-color: var(--green); color: #fff; }
+.saathi-pop .driver-popover-footer .btn-stop { background: var(--red); border-color: var(--red); color: #fff; }
+.saathi-pop .driver-popover-footer .btn-ok,
+.saathi-pop .driver-popover-footer .btn-stop { flex: 1 1 100%; }
+
+.saathi-pop button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* ---- B9: "I'm stuck" help ---- */
+.stuck {
+  margin-top: 16px; padding: 16px;
+  background: #E8F3F3; border: 3px solid var(--teal); border-radius: 16px;   /* teal = help, not danger */
+}
+.stuck h2 { margin: 0 0 8px; font-size: 1.5rem; line-height: 1.3; color: var(--teal); }
+.saathi-pop .driver-popover-footer .btn-stuck {
+  flex: 1 1 100%; background: #fff; border-color: var(--teal); color: var(--teal);
+}

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saathi – UPI payment guide</title>
+  <meta name="description" content="A step-by-step guide to UPI payments in Hindi and English.">
+
+  <!-- Fonts: Noto Sans and Noto Sans Devanagari (OFL), normal and bold -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans/400.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans/700.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-devanagari/400.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-devanagari/700.css">
+
+  <!-- Driver.js 1.14.0 (MIT), then my own styles so mine win -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.14.0/dist/driver.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+
+    <!-- Avatar and speech bubble -->
+    <div class="saathi">
+      <div class="avatar" aria-hidden="true">🙂</div>
+      <p class="bubble"
+        data-en="Namaste! I am Saathi. I will show you how to pay, one step at a time."
+        data-hi="नमस्ते! मैं साथी हूँ। मैं आपको एक-एक कदम करके भुगतान करना सिखाऊँगा।">Namaste! I am Saathi. I will show you how to pay, one step at a time.</p>
+    </div>
+
+    <!-- Language buttons -->
+    <div class="lang">
+      <button type="button" class="chip" data-lang="en" lang="en" onclick="setLang('en')">English</button>
+      <button type="button" class="chip" data-lang="hi" lang="hi" onclick="setLang('hi')">हिन्दी</button>
+    </div>
+
+    <!-- Start button -->
+    <button type="button" class="big" onclick="startGuide()"
+      data-en="Show me how to pay"
+      data-hi="भुगतान करना सिखाएँ">Show me how to pay</button>
+
+    <!-- Red stop panel: hidden until showStop() runs -->
+    <section id="stop" class="stop hidden">
+      <h2 data-en="Stop. Do not pay." data-hi="रुकें। पैसे न भेजें।">Stop. Do not pay.</h2>
+      <p
+        data-en="This may be a scam. Do not share your PIN or OTP. If you have already lost money, call 1930 now."
+        data-hi="यह धोखा हो सकता है। अपना PIN या OTP किसी को न बताएँ। अगर पैसे जा चुके हैं, तो अभी 1930 पर कॉल करें।">This may be a scam. Do not share your PIN or OTP. If you have already lost money, call 1930 now.</p>
+      <a class="big red" href="tel:1930" data-en="Call 1930" data-hi="1930 पर कॉल करें">Call 1930</a>
+      <button type="button" class="big ghost" onclick="closeStop()" data-en="Close" data-hi="बंद करें">Close</button>
+    </section>
+
+    <!-- "I'm stuck" help panel: hidden until showStuck() runs -->
+    <section id="stuck" class="stuck hidden">
+      <h2 id="stuck-title"></h2>
+      <div id="stuck-list"></div>
+      <div id="stuck-answer" class="hidden">
+        <p id="stuck-text"></p>
+        <button type="button" class="big ghost" onclick="showStuck()" data-en="See other problems" data-hi="दूसरी दिक्कतें देखें">See other problems</button>
+      </div>
+      <button type="button" class="big" onclick="backToStep()" data-en="Go back to my step" data-hi="मेरे कदम पर वापस जाएँ">Go back to my step</button>
+    </section>
+
+    <!-- Sample pictures: plain look-alikes, not a real app -->
+    <p class="label"
+      data-en="Sample pictures – this is not a real payment"
+      data-hi="नमूना तस्वीरें – यह असली भुगतान नहीं है">Sample pictures – this is not a real payment</p>
+
+    <div class="phone">
+      <div class="card contact" id="s-contact">
+        <span class="dot" aria-hidden="true">R</span><span data-en="Ramesh" data-hi="रमेश">Ramesh</span>
+      </div>
+
+      <div class="card amount" id="s-amount">₹ 200</div>
+
+      <div class="card name" id="s-name">
+        <small data-en="Paying to" data-hi="पैसे पाने वाले">Paying to</small>
+        <strong>RAMESH KUMAR</strong>
+      </div>
+
+      <div class="card paybtn" id="s-pay" data-en="Pay" data-hi="भुगतान करें">Pay</div>
+
+      <div class="card pin" id="s-pin">
+        <div data-en="Enter PIN" data-hi="PIN डालें">Enter PIN</div>
+        <span aria-hidden="true">●●●●</span>
+      </div>
+
+      <div class="card done" id="s-done" data-en="✓ Paid" data-hi="✓ भुगतान हो गया">✓ Paid</div>
+    </div>
+
+    <p class="note"
+      data-en="Saathi never asks for your PIN, OTP or bank details, and never sends money."
+      data-hi="साथी कभी आपका PIN, OTP या बैंक की जानकारी नहीं माँगता, और कभी पैसे नहीं भेजता।">Saathi never asks for your PIN, OTP or bank details, and never sends money.</p>
+
+  </main>
+
+  <!-- Driver.js must load before guide.js -->
+  <script src="https://cdn.jsdelivr.net/npm/driver.js@1.14.0/dist/driver.js.iife.js"></script>
+  <script src="guide.js"></script>
+</body>
+</html>
