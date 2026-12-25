@@ -1,170 +1,147 @@
-/* Saathi guide. General guidance only: never asks for a PIN, OTP or bank details. */
+const { driver } = window.driver.js;   
+let lang = "en";                       
+let tour = null;                       
+let stuckAt = 0;
+const showUnchecked = true;
 
-/* ---- A1: Set up ---- */
-const { driver } = window.driver.js;   // the spotlight tool from Driver.js
-let lang = "en";                       // language now, such as "en" or "hi"
-let tour = null;                       // the tour, empty until it starts
-let stuckAt = 0;                       // the step where the user got stuck
 
-/* ---- A2: Change language ---- */
+function t(english) {
+  return languages[lang].text[english] || english;
+}
+
 function setLang(newLang) {
   lang = newLang;
   document.documentElement.lang = newLang;
 
   document.querySelectorAll("[data-en]").forEach(function (el) {
-    el.textContent = el.dataset[newLang] || el.dataset.en;   // missing? use English
+    el.textContent = t(el.dataset.en);
   });
 
   document.querySelectorAll(".chip").forEach(function (chip) {
     chip.classList.toggle("on", chip.dataset.lang === newLang);
   });
 
-  // if the help panel is open, show it again in the new language
+  
+  document.querySelector("#unchecked").classList.toggle("hidden", languages[newLang].checked);
+
   if (!document.querySelector("#stuck").classList.contains("hidden")) showStuck();
 }
 
-/* ---- C1: The steps. Each has [title, text] in every language ---- */
+function canUse(code) {
+  return code in languages && (languages[code].checked || showUnchecked);
+}
+
+function makeLanguageButtons() {
+  const box = document.querySelector(".lang");
+  box.textContent = "";
+  Object.keys(languages).filter(canUse).forEach(function (code) {
+    const btn = document.createElement("button");
+    btn.className = "chip";
+    btn.lang = code;
+    btn.dataset.lang = code;
+    btn.textContent = languages[code].name;
+    btn.addEventListener("click", function () { setLang(code); });
+    box.append(btn);
+  });
+}
+
 const steps = [
   {
+    id: "contact",
     el: "#s-contact",
-    en: ["Choose the person", "In your UPI app, tap the person you want to pay. Then come back here."],
-    hi: ["व्यक्ति को चुनें", "अपने UPI ऐप में उस व्यक्ति को दबाएँ जिसे पैसे भेजने हैं। फिर यहाँ वापस आएँ।"],
-    stuck: {
-      en: [
-        ["I can't find the person", "Ask them for their UPI number or QR code. Check the name before you pay."],
-        ["Two people have the same name", "Check the phone number. If you are not sure, call the person first."]
-      ],
-      hi: [
-        ["मुझे वह व्यक्ति नहीं मिल रहा", "उनसे उनका UPI नंबर या QR कोड माँगें। पैसे भेजने से पहले नाम जाँचें।"],
-        ["एक ही नाम के दो लोग हैं", "फ़ोन नंबर जाँचें। पक्का न हो, तो पहले उस व्यक्ति को कॉल करें।"]
-      ]
-    }
+    title: "Choose the person",
+    text: ["In your UPI app, tap the person you want to pay. Then come back here."],
+    stuck: [
+      ["I can't find the person", "Ask them to show their QR code. Then tap Scan in your UPI app."],
+      ["The QR code won't scan", "Hold the phone still, a little further away, in good light."]
+    ]
   },
   {
+    id: "amount",
     el: "#s-amount",
-    en: ["Enter the amount", "Type how much to pay. Check the number twice."],
-    hi: ["रकम लिखें", "जितने पैसे भेजने हैं, वह लिखें। रकम दो बार जाँचें।"],
-    stuck: {
-      en: [
-        ["I typed the wrong amount", "Delete it and type it again. Do not tap Pay until it is right."],
-        ["It says I don't have enough money", "Check your balance in your UPI app. You can pay less, or pay another way."]
-      ],
-      hi: [
-        ["मैंने गलत रकम लिख दी", "उसे मिटाकर फिर से लिखें। रकम सही होने तक Pay न दबाएँ।"],
-        ["लिखा है कि पैसे कम हैं", "अपने UPI ऐप में बैलेंस देखें। कम रकम भेजें, या किसी और तरीके से दें।"]
-      ]
-    }
+    title: "Enter the amount",
+    text: ["Type how much to pay. Check the number twice."],
+    stuck: [
+      ["I typed the wrong amount", "Delete it and type it again. Do not tap Pay until it is right."],
+      ["I'm not sure how much to pay", "Ask the person again. Do not guess."]
+    ]
   },
   {
+    id: "name",
     el: "#s-name",
-    en: ["Check the name", "Is this the right person? If the name is different, do not pay."],
-    hi: ["नाम जाँचें", "क्या यह सही व्यक्ति है? अगर नाम अलग है, तो पैसे न भेजें।"],
-    stuck: {
-      en: [
-        ["The name is different", "Do not pay. Call the person and check first."],
-        ["I can't see a name", "Do not pay yet. Go back in your UPI app and choose the person again."]
-      ],
-      hi: [
-        ["नाम अलग है", "पैसे न भेजें। पहले उस व्यक्ति को कॉल करके पूछें।"],
-        ["मुझे नाम नहीं दिख रहा", "अभी पैसे न भेजें। अपने UPI ऐप में पीछे जाकर व्यक्ति को फिर से चुनें।"]
-      ]
-    }
+    title: "Check the name",
+    text: ["Is this the right person? If the name is different, do not pay."],
+    stuck: [
+      ["The name is different", "Do not pay. Check with the person first."],
+      ["I can't see any name", "Do not pay yet. Go back and check the number or QR code."]
+    ]
   },
   {
-    el: null,                          // no picture, so the popup sits in the centre
+    id: "safety",
+    el: null,                          
     safety: true,
-    en: ["Safety check", "Did a stranger ask you to pay?<br>Is someone rushing or scaring you?<br>Did they say you need your PIN to receive money?"],
-    hi: ["सुरक्षा जाँच", "क्या किसी अनजान व्यक्ति ने पैसे माँगे हैं?<br>क्या कोई जल्दी करवा रहा है या डरा रहा है?<br>क्या किसी ने कहा कि पैसे पाने के लिए PIN डालना होगा?"],
-    stuck: {
-      en: [
-        ["I am not sure", "Do not pay. Ask someone you trust first."],
-        ["The caller says they are from the bank", "End the call. A bank never asks for your PIN or OTP."]
-      ],
-      hi: [
-        ["मुझे पक्का नहीं पता", "पैसे न भेजें। पहले किसी भरोसेमंद व्यक्ति से पूछें।"],
-        ["फ़ोन करने वाला खुद को बैंक का बताता है", "कॉल काट दें। बैंक कभी आपका PIN या OTP नहीं माँगता।"]
-      ]
-    }
+    title: "Safety check",
+    text: [
+      "Did a stranger ask you to pay?",
+      "Is someone rushing or scaring you?",
+      "Did they say you need your PIN to receive money?"
+    ],
+    stuck: [
+      ["Someone on the phone is telling me what to do", "Hang up. A real bank never asks you to pay or share your PIN on a call."],
+      ["They say I must enter my PIN to get money", "That is a scam. You never need your PIN to receive money."]
+    ]
   },
   {
+    id: "pay",
     el: "#s-pay",
-    en: ["Tap Pay", "If everything is correct, tap Pay in your UPI app."],
-    hi: ["भुगतान करें", "अगर सब सही है, तो अपने UPI ऐप में Pay दबाएँ।"],
-    stuck: {
-      en: [
-        ["The Pay button does not work", "Check that you typed an amount and that your internet is on. Then try again."],
-        ["I changed my mind", "Do not tap Pay. Close your UPI app."]
-      ],
-      hi: [
-        ["Pay बटन काम नहीं कर रहा", "देखें कि रकम लिखी है और इंटरनेट चालू है। फिर दोबारा कोशिश करें।"],
-        ["मुझे अब पैसे नहीं भेजने", "Pay न दबाएँ। अपना UPI ऐप बंद कर दें।"]
-      ]
-    }
+    title: "Tap Pay",
+    text: ["If everything is correct, tap Pay in your UPI app."],
+    stuck: [
+      ["It asks me to approve a request I didn't send", "Tap Decline. Approving a request sends money out of your account."],
+      ["Nothing happens when I tap Pay", "Check your internet and wait a moment. Do not tap many times."]
+    ]
   },
   {
+    id: "pin",
     el: "#s-pin",
-    en: ["Enter your PIN", "Type your PIN only in your own UPI app. Never tell it to anyone."],
-    hi: ["अपना PIN डालें", "PIN सिर्फ़ अपने UPI ऐप में डालें। किसी को भी न बताएँ।"],
-    stuck: {
-      en: [
-        ["I forgot my PIN", "Reset it in your own UPI app. Never tell anyone your PIN."],
-        ["It did not ask for a PIN", "Some small payments do not need a PIN. Check if it says Paid."]
-      ],
-      hi: [
-        ["मैं अपना PIN भूल गया/गई", "अपने ही UPI ऐप में नया PIN बनाएँ। अपना PIN किसी को न बताएँ।"],
-        ["PIN नहीं माँगा गया", "कुछ छोटे भुगतानों में PIN नहीं लगता। देखें कि भुगतान हो गया या नहीं।"]
-      ]
-    }
+    title: "Enter your PIN",
+    text: ["Type your PIN only in your own UPI app. Never tell it to anyone."],
+    stuck: [
+      ["I forgot my PIN", "Use 'Forgot UPI PIN' in your own app, or ask your bank. Never let anyone else do it."],
+      ["I typed the wrong PIN", "Try again slowly. After a few wrong tries, the app may block payments for a while."]
+    ]
   },
   {
+    id: "done",
     el: "#s-done",
-    en: ["Check the result", "Look for the word Paid. If it says Pending, do not pay again yet."],
-    hi: ["नतीजा देखें", "देखें कि भुगतान हो गया या नहीं। अगर Pending लिखा है, तो अभी दोबारा पैसे न भेजें।"],
-    stuck: {
-      en: [
-        ["It says Pending", "Do not pay again yet. Check your payment history later."],
-        ["It failed, but my money is gone", "It often comes back in a few days. If not, use Help in your UPI app or ask your bank."]
-      ],
-      hi: [
-        ["Pending लिखा है", "अभी दोबारा पैसे न भेजें। बाद में भुगतान का इतिहास देखें।"],
-        ["भुगतान नहीं हुआ, पर पैसे कट गए", "पैसे अक्सर कुछ दिनों में वापस आ जाते हैं। न आएँ, तो UPI ऐप की Help में या बैंक से पूछें।"]
-      ]
-    }
+    title: "Check the result",
+    text: ["Look for the word Paid. If it says Pending, do not pay again yet."],
+    stuck: [
+      ["It says Pending", "Do not pay again. Wait, then check your app's history later."],
+      ["It says Failed but money left my account", "It usually comes back by itself in a few days. If not, use UPI Help in your app."],
+      ["The person says they didn't get it", "Check your history says Paid. Show them the transaction number."]
+    ]
   }
 ];
 
-/* ---- C2: Button words and the spoken warning ---- */
 const words = {
-  en: {
-    next: "Next", back: "Back", done: "Finish",
-    ok: "All No – carry on", stop: "Yes to any – stop",
-    warning: "Stop. Do not pay. This may be a scam.",
-    stuck: "I'm stuck", question: "What is the problem?",
-    none: "Something else",
-    noneAnswer: "Do not pay yet. Ask someone you trust, or open Help in your own UPI app."
-  },
-  hi: {
-    next: "आगे", back: "पीछे", done: "समाप्त",
-    ok: "सब नहीं – आगे बढ़ें", stop: "एक भी हाँ – रुकें",
-    warning: "रुकें। पैसे न भेजें। यह धोखा हो सकता है।",
-    stuck: "मुझे मदद चाहिए", question: "क्या दिक्कत है?",
-    none: "कुछ और",
-    noneAnswer: "अभी पैसे न भेजें। किसी भरोसेमंद व्यक्ति से पूछें, या अपने UPI ऐप में Help खोलें।"
-  }
+  next: "Next",
+  back: "Back",
+  done: "Finish",
+  ok: "All No – carry on",
+  stop: "Yes to any – stop",
+  warning: "Stop. Do not pay. This may be a scam.",
+  stuck: "I'm stuck",
+  question: "What is the problem?",
+  none: "My problem is not here",
+  noneAnswer: "Do not pay yet. Ask someone in your family, or open UPI Help in your own app."
 };
-
-function getWords() {
-  return words[lang] || words.en;      // missing? use English
-}
-
-/* ---- C3: Read text aloud ---- */
-const voices = { en: "en-IN", hi: "hi-IN" };             // add one for each new language
 
 function speak(text) {
   if (!("speechSynthesis" in window)) return;            // no voice: the text still works
   speechSynthesis.cancel();                              // stop the last sentence first
-  const speech = new SpeechSynthesisUtterance(text.replaceAll("<br>", " "));
-  speech.lang = voices[lang] || voices.en;
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = languages[lang].voice;
   speech.rate = 0.9;                                     // a little slower than normal
   speechSynthesis.speak(speech);
 }
@@ -173,26 +150,35 @@ function stopSpeaking() {
   if ("speechSynthesis" in window) speechSynthesis.cancel();
 }
 
-/* ---- C4: Start the guided tour ---- */
+function saveStep(id) {
+  localStorage.setItem("saathi-step", id);
+  localStorage.setItem("saathi-time", Date.now());       // when it was saved
+}
+
+function forgetStep() {
+  localStorage.removeItem("saathi-step");
+  localStorage.removeItem("saathi-time");
+}
+
 function startGuide(from = 0) {                          // 0 = the first step
   closeStop();
   document.querySelector("#stuck").classList.add("hidden");
-  const w = getWords();
 
   tour = driver({
     popoverClass: "saathi-pop",
     showProgress: true,
     progressText: "{{current}} / {{total}}",
-    nextBtnText: w.next,
-    prevBtnText: w.back,
-    doneBtnText: w.done,
+    nextBtnText: t(words.next),
+    prevBtnText: t(words.back),
+    doneBtnText: t(words.done),
     allowKeyboardControl: false,                         // arrow keys can't skip the safety check
     overlayClickBehavior: function () {},                // a stray tap outside does nothing
     onDestroyed: stopSpeaking,
 
     steps: steps.map(function (step) {
-      const [title, text] = step[lang] || step.en;       // missing? use English
-      const popover = { title: title, description: text };
+      const title = t(step.title);
+      const lines = step.text.map(t);                    // translate each line
+      const popover = { title: title, description: lines.join("<br>") };
 
       if (step.safety) {
         popover.showButtons = ["previous", "close"];     // no Next button here
@@ -205,7 +191,11 @@ function startGuide(from = 0) {                          // 0 = the first step
       return {
         element: step.el || undefined,
         popover: popover,
-        onHighlighted: function () { speak(title + ". " + text); }
+        onHighlighted: function () {
+          speak(title + ". " + lines.join(" "));
+          if (step.id === "done") forgetStep();          // finished, nothing to resume
+          else saveStep(step.id);
+        }
       };
     })
   });
@@ -213,18 +203,15 @@ function startGuide(from = 0) {                          // 0 = the first step
   tour.drive(from);
 }
 
-/* ---- C5: The two safety buttons ---- */
 function addSafetyButtons(popover) {
-  const w = getWords();
-
   const ok = document.createElement("button");
   ok.className = "btn-ok";
-  ok.textContent = w.ok;
+  ok.textContent = t(words.ok);
   ok.addEventListener("click", function () { tour.moveNext(); });
 
   const stop = document.createElement("button");
   stop.className = "btn-stop";
-  stop.textContent = w.stop;
+  stop.textContent = t(words.stop);
   stop.addEventListener("click", function () {
     tour.destroy();
     showStop();
@@ -233,12 +220,12 @@ function addSafetyButtons(popover) {
   popover.footer.append(ok, stop);
 }
 
-/* ---- C6: The red stop panel ---- */
 function showStop() {
+  forgetStep();                                          // never carry on with a possible scam
   const panel = document.querySelector("#stop");
   panel.classList.remove("hidden");
   panel.scrollIntoView({ block: "center" });
-  speak(getWords().warning);
+  speak(t(words.warning));
 }
 
 function closeStop() {
@@ -246,13 +233,11 @@ function closeStop() {
   stopSpeaking();
 }
 
-/* ---- D: "I'm stuck" help ---- */
-
 // D1: put the button inside the popup
 function addStuckButton(popover) {
   const btn = document.createElement("button");
   btn.className = "btn-stuck";
-  btn.textContent = getWords().stuck;
+  btn.textContent = t(words.stuck);
   btn.addEventListener("click", function () {
     stuckAt = tour.getActiveIndex();   // remember the step first
     tour.destroy();                    // then close the tour
@@ -263,37 +248,35 @@ function addStuckButton(popover) {
 
 // D2: show the problems for that step as big buttons
 function showStuck() {
-  const w = getWords();
-  const step = steps[stuckAt];
-  const problems = (step.stuck[lang] || step.stuck.en).concat([[w.none, w.noneAnswer]]);
+  const problems = steps[stuckAt].stuck.concat([[words.none, words.noneAnswer]]);
 
   const list = document.querySelector("#stuck-list");
   list.textContent = "";               // clear the old buttons
   problems.forEach(function ([problem, answer]) {
     const btn = document.createElement("button");
     btn.className = "big ghost";
-    btn.textContent = problem;
+    btn.textContent = t(problem);
     btn.addEventListener("click", function () { showAnswer(problem, answer); });
     list.append(btn);
   });
 
-  document.querySelector("#stuck-title").textContent = w.question;
+  document.querySelector("#stuck-title").textContent = t(words.question);
   document.querySelector("#stuck-answer").classList.add("hidden");
   list.classList.remove("hidden");
 
   const panel = document.querySelector("#stuck");
   panel.classList.remove("hidden");
   panel.scrollIntoView({ block: "center" });
-  speak(w.question);
+  speak(t(words.question));
 }
 
 // D3: swap the list for one answer, and read it aloud
 function showAnswer(problem, answer) {
-  document.querySelector("#stuck-title").textContent = problem;
-  document.querySelector("#stuck-text").textContent = answer;
+  document.querySelector("#stuck-title").textContent = t(problem);
+  document.querySelector("#stuck-text").textContent = t(answer);
   document.querySelector("#stuck-list").classList.add("hidden");
   document.querySelector("#stuck-answer").classList.remove("hidden");
-  speak(answer);
+  speak(t(answer));
 }
 
 // D4: open the tour again at the same step
@@ -301,6 +284,12 @@ function backToStep() {
   startGuide(stuckAt);
 }
 
-/* ---- A3: Start in the phone's language if we have it, or English ---- */
+makeLanguageButtons();
 const phoneLang = navigator.language.slice(0, 2);        // "hi-IN" becomes "hi"
-setLang(words[phoneLang] ? phoneLang : "en");
+setLang(canUse(phoneLang) ? phoneLang : "en");
+
+if (location.hash === "#translate") {
+  const tool = document.createElement("script");
+  tool.src = "translate.js";
+  document.body.append(tool);
+}
